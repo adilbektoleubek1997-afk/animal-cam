@@ -135,7 +135,7 @@ private fun OsmAppMap(
         }))
         circles.forEach { c ->
             mv.overlays.add(Polygon(mv).apply {
-                points = Polygon.pointsAsCircle(GeoPoint(c.lat, c.lng), c.radiusM)
+                setPoints(Polygon.pointsAsCircle(GeoPoint(c.lat, c.lng), c.radiusM))
                 fillPaint.color = c.color.copy(alpha = 0.15f).toArgb()
                 outlinePaint.color = c.color.toArgb()
                 outlinePaint.strokeWidth = 3f
