@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "690047758703",
+    "project_id": "project-6540955788252156616",
+    "storage_bucket": "project-6540955788252156616.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:690047758703:android:ac1023b9ddb2b0792af89a",
+        "android_client_info": {
+          "package_name": "com.animalcam.finder"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBgwmja3kSsOfawjL8cONwjFBKvvRdIhJc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
