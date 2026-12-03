@@ -208,6 +208,7 @@ fun PetEditScreen(vm: MainViewModel, initial: Pet?, pad: PaddingValues, onSaved:
 fun PetDetailScreen(
     vm: MainViewModel, pet: Pet, pad: PaddingValues,
     onEdit: () -> Unit, onDeleted: () -> Unit, onOpenCamera: (String) -> Unit, onMatches: () -> Unit,
+    onPublish: () -> Unit,
 ) {
     val results by vm.results.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
@@ -261,6 +262,9 @@ fun PetDetailScreen(
                     Text("Порог совпадения: ${pct(threshold)}", style = MaterialTheme.typography.bodySmall)
                     Slider(threshold, vm::setThreshold, valueRange = 0.4f..0.9f)
                     Text("Ниже порог — больше находок, но и больше чужих животных.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = onPublish, modifier = Modifier.fillMaxWidth()) {
+                        Text("Опубликовать в ленте, чтобы люди помогли")
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = onEdit) { Text("Изменить") }
                         OutlinedButton(onClick = { vm.deletePet(pet.id); onDeleted() }) { Text("Удалить") }

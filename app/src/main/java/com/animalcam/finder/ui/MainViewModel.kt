@@ -10,6 +10,12 @@ import android.provider.MediaStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.animalcam.finder.data.Camera
+import com.animalcam.finder.data.Community
+import com.animalcam.finder.data.Post
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import com.animalcam.finder.data.Pet
 import com.animalcam.finder.data.Repository
 import com.animalcam.finder.detect.PetMatcher
@@ -49,6 +55,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val saving: StateFlow<Boolean> = _saving
 
     private val jobs = mutableMapOf<String, Job>()
+
+    /** Сообщество (Firebase). Если google-services.json нет, лента показывает инструкцию. */
+    val communityOn: Boolean = Community.isConfigured(app)
+    val profile = Community.profile
+    val posts: StateFlow<List<Post>> =
+        (if (communityOn) Community.posts().catch { emit(emptyList()) } else flowOf(emptyList()))
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        if (communityOn) viewModelScope.launch { runCatching { Community.restore() } }
+    }
 
     /** Проверить камеры в радиусе поиска питомца прямо сейчас (по 3 параллельно). */
     fun scanPet(pet: Pet) {

@@ -29,13 +29,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Полная карта: синие — камеры (нажмите, чтобы смотреть в реальном времени),
- * красные — где пропал питомец (с радиусом поиска), оранжевые — возможные совпадения.
+ * красные — где пропал питомец (с радиусом поиска), оранжевые — возможные совпадения,
+ * фиолетовые — объявления из ленты, розовые — где питомца видели в последний раз.
  */
 @Composable
-fun MapScreen(vm: MainViewModel, pad: PaddingValues, onOpenCamera: (String) -> Unit, onOpenPet: (String) -> Unit) {
+fun MapScreen(
+    vm: MainViewModel, pad: PaddingValues,
+    onOpenCamera: (String) -> Unit, onOpenPet: (String) -> Unit, onOpenPost: (String) -> Unit,
+) {
     val cams by vm.repo.cameras.collectAsStateWithLifecycle()
     val pets by vm.repo.pets.collectAsStateWithLifecycle()
     val sightings by vm.repo.sightings.collectAsStateWithLifecycle()
+    val posts by vm.posts.collectAsStateWithLifecycle()
     var selected by remember { mutableStateOf<MapPoint?>(null) }
 
     val points = buildList {
@@ -53,12 +58,21 @@ fun MapScreen(vm: MainViewModel, pad: PaddingValues, onOpenCamera: (String) -> U
                     "Похоже на ${p?.name ?: "питомца"} (${pct(s.similarity)})", s.cameraName, MATCH_COLOR))
             }
     }
+    val community = posts.filter { !it.resolved }.flatMap { p ->
+        val label = "${p.type.title}: ${p.kind.title}${if (p.petName.isNotBlank()) " " + p.petName else ""}"
+        buildList {
+            if (p.lat != null && p.lng != null) add(MapPoint("post:${p.id}", p.lat, p.lng, label, "Объявление · ${fmt(p.createdAt)}", POST_COLOR))
+            if (p.lastLat != null && p.lastLng != null) add(MapPoint("post:${p.id}", p.lastLat, p.lastLng,
+                "Последний раз видели: $label", p.lastAt?.let { fmt(it) } ?: "", LAST_SEEN_COLOR))
+        }
+    }
+    val allPoints = points + community
     val circles = pets.filter { it.active && it.lat != null && it.lng != null }
         .map { MapCircle(it.lat!!, it.lng!!, it.radiusKm * 1000, PET_COLOR) }
     val center = pets.firstOrNull { it.lat != null }?.let { it.lat!! to it.lng!! } ?: DEFAULT_CENTER
 
     Box(Modifier.fillMaxSize().padding(pad)) {
-        AppMap(Modifier.fillMaxSize(), points, circles, center, 11.5, onPointClick = { selected = it }, onMapTap = { _, _ -> selected = null })
+        AppMap(Modifier.fillMaxSize(), allPoints, circles, center, 11.5, onPointClick = { selected = it }, onMapTap = { _, _ -> selected = null })
         selected?.let { p ->
             Card(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp)) {
                 Column(Modifier.padding(14.dp)) {
@@ -70,6 +84,7 @@ fun MapScreen(vm: MainViewModel, pad: PaddingValues, onOpenCamera: (String) -> U
                             Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("Смотреть")
                         }
                         if (type == "pet") Button(onClick = { onOpenPet(id) }) { Text("Открыть анкету") }
+                        if (type == "post") Button(onClick = { onOpenPost(id) }) { Text("Открыть объявление и чат") }
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = { selected = null }) { Text("Закрыть") }
                     }

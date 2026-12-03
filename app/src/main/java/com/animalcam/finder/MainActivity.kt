@@ -12,7 +12,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Refresh
@@ -45,7 +47,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.animalcam.finder.data.Camera
+import com.animalcam.finder.ui.AccountScreen
 import com.animalcam.finder.ui.AddCameraDialog
+import com.animalcam.finder.ui.FeedScreen
+import com.animalcam.finder.ui.NewPostScreen
+import com.animalcam.finder.ui.PostScreen
 import com.animalcam.finder.ui.CamerasScreen
 import com.animalcam.finder.ui.MainViewModel
 import com.animalcam.finder.ui.MapScreen
@@ -114,13 +120,18 @@ private fun App(openRoute: MutableState<String?>, sharedUrl: MutableState<String
     }
     LaunchedEffect(sharedUrl.value) { if (sharedUrl.value != null) addingCam = true }
 
-    val tabs = listOf("pets", "map", "cameras", "matches")
+    val tabs = listOf("pets", "map", "feed", "cameras", "matches")
+    val profile by vm.profile.collectAsStateWithLifecycle()
     val isTab = route in tabs
     val title = when (route) {
         "pets" -> "Найди питомца"
         "map" -> "Карта"
         "cameras" -> "Камеры"
         "matches" -> "Совпадения"
+        "feed" -> "Лента: помогите найти"
+        "post/new?pet={pet}" -> "Новое объявление"
+        "post/{id}" -> "Объявление"
+        "account" -> if (profile != null) "Профиль" else "Регистрация и вход"
         "pet/new" -> "Новая анкета"
         "pet/{id}" -> pets.find { it.id == argId }?.name ?: "Питомец"
         "pet/{id}/edit" -> "Изменить анкету"
@@ -139,6 +150,9 @@ private fun App(openRoute: MutableState<String?>, sharedUrl: MutableState<String
                     }
                 },
                 actions = {
+                    if (route == "feed") IconButton(onClick = { nav.navigate("account") }) {
+                        Icon(Icons.Filled.AccountCircle, "Профиль")
+                    }
                     if (route == "cameras") IconButton(onClick = { vm.repo.resetCatalog() }) {
                         Icon(Icons.Filled.Refresh, "Обновить каталог")
                     }
@@ -150,6 +164,7 @@ private fun App(openRoute: MutableState<String?>, sharedUrl: MutableState<String
                 listOf(
                     Triple("pets", "Питомцы", Icons.Filled.Pets),
                     Triple("map", "Карта", Icons.Filled.Map),
+                    Triple("feed", "Лента", Icons.Filled.Forum),
                     Triple("cameras", "Камеры", Icons.Filled.Videocam),
                     Triple("matches", "Совпадения", Icons.Filled.Search),
                 ).forEach { (r, label, icon) ->
@@ -162,6 +177,9 @@ private fun App(openRoute: MutableState<String?>, sharedUrl: MutableState<String
         floatingActionButton = {
             when (route) {
                 "cameras" -> FloatingActionButton(onClick = { addingCam = true }) { Icon(Icons.Filled.Add, "Добавить камеру") }
+                "feed" -> if (vm.communityOn) FloatingActionButton(onClick = { nav.navigate("post/new") }) {
+                    Icon(Icons.Filled.Add, "Новое объявление")
+                }
                 "pets" -> if (pets.isNotEmpty()) FloatingActionButton(onClick = { nav.navigate("pet/new") }) {
                     Icon(Icons.Filled.Add, "Новая анкета")
                 }
@@ -181,13 +199,28 @@ private fun App(openRoute: MutableState<String?>, sharedUrl: MutableState<String
                     onEdit = { nav.navigate("pet/${p.id}/edit") },
                     onDeleted = { nav.popBackStack() },
                     onOpenCamera = ::openCamera,
-                    onMatches = { nav.navigate("matches") })
+                    onMatches = { nav.navigate("matches") },
+                    onPublish = { nav.navigate("post/new?pet=${p.id}") })
             }
             composable("pet/{id}/edit") { e ->
                 val p = pets.find { it.id == e.arguments?.getString("id") }
                 if (p != null) PetEditScreen(vm, p, pad) { nav.popBackStack() }
             }
-            composable("map") { MapScreen(vm, pad, ::openCamera) { id -> nav.navigate("pet/$id") } }
+            composable("map") {
+                MapScreen(vm, pad, ::openCamera, onOpenPet = { nav.navigate("pet/$it") }, onOpenPost = { nav.navigate("post/$it") })
+            }
+            composable("feed") { FeedScreen(vm, pad) { nav.navigate("post/${it.id}") } }
+            composable("post/new?pet={pet}") { e ->
+                val pet = pets.find { it.id == e.arguments?.getString("pet") }
+                NewPostScreen(vm, pet, pad,
+                    onDone = { id -> nav.popBackStack(); nav.navigate("post/$id") },
+                    onNeedLogin = { nav.navigate("account") })
+            }
+            composable("post/{id}") { e ->
+                PostScreen(vm, e.arguments?.getString("id") ?: "", pad,
+                    onNeedLogin = { nav.navigate("account") }, onDeleted = { nav.popBackStack() })
+            }
+            composable("account") { AccountScreen(vm, pad) { nav.popBackStack() } }
             composable("cameras") { CamerasScreen(vm, pad) { openCamera(it.id) } }
             composable("matches") { MatchesScreen(vm, pad, ::openCamera) }
             composable("view/{id}") { e ->

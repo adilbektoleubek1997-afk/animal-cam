@@ -7,6 +7,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Firebase (лента и чат) включается, только если рядом лежит google-services.json.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 android {
     namespace = "com.animalcam.finder"
     compileSdk = 35
@@ -15,8 +18,8 @@ android {
         applicationId = "com.animalcam.finder"
         minSdk = 24
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
 
         // Ключ Google Maps: из переменной окружения MAPS_API_KEY (секрет GitHub) или local.properties.
         val localProps = Properties().apply {
@@ -98,6 +101,11 @@ dependencies {
     // Google Карты
     implementation("com.google.maps.android:maps-compose:6.2.1")
     implementation("com.google.android.gms:play-services-maps:19.0.0")
+
+    // Сообщество: лента объявлений и чат (Firebase, бесплатный тариф)
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
