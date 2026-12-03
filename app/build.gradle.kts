@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -63,7 +64,7 @@ val downloadModels by tasks.registering {
             val f = File(dir, name)
             if (!f.exists() || f.length() == 0L) {
                 println("Скачиваю $name")
-                java.net.URI(url).toURL().openStream().use { input -> f.outputStream().use { input.copyTo(it) } }
+                URI(url).toURL().openStream().use { input -> f.outputStream().use { input.copyTo(it) } }
             }
         }
     }
