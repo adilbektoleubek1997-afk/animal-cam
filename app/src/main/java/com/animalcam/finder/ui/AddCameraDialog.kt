@@ -76,7 +76,7 @@ fun AddCameraDialog(initial: Camera?, prefillUrl: String?, onDismiss: () -> Unit
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(expected, { expected = it }, label = { Text("Кого ожидаем увидеть") }, singleLine = true)
+                OutlinedTextField(expected, { expected = it }, label = { Text("Что видно: улица, двор, парк") }, singleLine = true)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     coords, { coords = it }, singleLine = true,
@@ -87,7 +87,7 @@ fun AddCameraDialog(initial: Camera?, prefillUrl: String?, onDismiss: () -> Unit
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "Добавляйте только трансляции, которые владельцы сами открыли для всех: " +
-                        "природные и зоопарковые камеры на YouTube, сайты парков и заповедников.",
+                        "городские эфиры на YouTube, камеры на сайтах ТРЦ, ЖК, парков. Чужие закрытые камеры подключать нельзя.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

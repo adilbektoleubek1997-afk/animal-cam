@@ -15,10 +15,6 @@
         android:theme="@android:style/Theme.Material.NoActionBar">
 
         <meta-data
-            android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="ica" />
-
-        <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
 

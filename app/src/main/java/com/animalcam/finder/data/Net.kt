@@ -89,13 +89,20 @@ object YouTube {
             ?: Regex(""""videoId":"([\w-]{11})"""").find(html)?.groupValues?.get(1)
     }.getOrNull()
 
-    /** Поиск на YouTube с фильтром «Сейчас в эфире» (sp=EgJAAQ). Берём первый результат. */
-    private suspend fun searchLive(query: String): String? = runCatching {
+    /**
+     * Поиск на YouTube с фильтром «Сейчас в эфире» (sp=EgJAAQ).
+     * «запрос #3» — взять третий найденный эфир (чтобы разные камеры каталога не совпадали).
+     */
+    private suspend fun searchLive(raw: String): String? = runCatching {
+        val m = Regex("""^(.*?)\s*#(\d+)\s*$""").find(raw)
+        val query = m?.groupValues?.get(1) ?: raw
+        val index = (m?.groupValues?.get(2)?.toIntOrNull() ?: 1).coerceAtLeast(1)
         val q = URLEncoder.encode(query, "UTF-8")
         val html = Net.text("https://www.youtube.com/results?search_query=$q&sp=EgJAAQ%253D%253D")
-        // В выдаче первыми идут videoRenderer-ы трансляций.
-        Regex(""""videoRenderer":\{"videoId":"([\w-]{11})"""").find(html)?.groupValues?.get(1)
-            ?: Regex(""""videoId":"([\w-]{11})"""").find(html)?.groupValues?.get(1)
+        val ids = Regex(""""videoRenderer":\{"videoId":"([\w-]{11})"""").findAll(html)
+            .map { it.groupValues[1] }.distinct().toList()
+            .ifEmpty { Regex(""""videoId":"([\w-]{11})"""").findAll(html).map { it.groupValues[1] }.distinct().toList() }
+        ids.getOrNull(index - 1) ?: ids.lastOrNull()
     }.getOrNull()
 
     /**

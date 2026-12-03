@@ -49,9 +49,12 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.animalcam.finder.data.Camera
 import com.animalcam.finder.data.SourceType
 import com.animalcam.finder.data.YouTube
-import com.animalcam.finder.detect.AnimalDetector
+import com.animalcam.finder.data.Repository
+import com.animalcam.finder.detect.PetMatcher
 import com.animalcam.finder.scan.Scanner
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -59,21 +62,32 @@ import kotlinx.coroutines.launch
 @Composable
 fun ViewerScreen(cam: Camera, pad: PaddingValues, onEdit: () -> Unit, onDelete: () -> Unit) {
     val ctx = LocalContext.current
-    var animals by remember { mutableStateOf<List<Pair<String, Float>>>(emptyList()) }
-    var others by remember { mutableStateOf<List<Pair<String, Float>>>(emptyList()) }
+    var summary by remember { mutableStateOf("") }
+    var matches by remember { mutableStateOf<List<String>>(emptyList()) }
     var status by remember { mutableStateOf("Загрузка…") }
     var lastFrame by remember { mutableStateOf<Bitmap?>(null) }
     var videoId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
+    /** Ищем на кадре собак и кошек и сравниваем с каждым питомцем, которого сейчас ищем. */
     suspend fun analyze(bmp: Bitmap) {
         lastFrame = bmp
-        val all = runCatching { AnimalDetector.allLabels(bmp) }.getOrDefault(emptyList())
-        val found = all.filter { (n, c) -> c >= 0.6f && n in AnimalDetector.ANIMALS.values }
-        animals = found
-        others = all.filterNot { it in found }.take(6)
-        status = if (found.isEmpty()) "Животных на кадре не видно" else "Найдено!"
-        if (found.isNotEmpty()) Scanner.record(ctx, cam, found, bmp, notify = false)
+        val found = withContext(Dispatchers.Default) { runCatching { PetMatcher.detect(ctx, bmp) }.getOrDefault(emptyList()) }
+        val dogs = found.count { it.kind == com.animalcam.finder.data.PetKind.DOG }
+        val cats = found.size - dogs
+        summary = "В кадре: собак $dogs, кошек $cats"
+        val pets = Repository.get(ctx).pets.value.filter { it.active && it.embeddings.isNotEmpty() }
+        val thr = Scanner.threshold(ctx)
+        val lines = mutableListOf<String>()
+        pets.forEach { pet ->
+            val best = found.filter { it.kind == pet.kind }
+                .map { com.animalcam.finder.scan.Candidate(it, PetMatcher.bestSimilarity(it.embedding, pet.embeddings)) }
+                .maxByOrNull { it.similarity } ?: return@forEach
+            lines += "${pet.name}: сходство ${pct(best.similarity)}" + if (best.similarity >= thr) " — возможно, это он(а)!" else ""
+            if (best.similarity >= thr) Scanner.record(ctx, cam, pet, best, bmp, notify = false)
+        }
+        matches = lines
+        status = if (found.isEmpty()) "Собак и кошек в кадре не видно" else "Проверено"
     }
 
     Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())) {
@@ -112,14 +126,13 @@ fun ViewerScreen(cam: Camera, pad: PaddingValues, onEdit: () -> Unit, onDelete: 
 
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(cam.name, style = MaterialTheme.typography.headlineSmall)
-            if (cam.expected.isNotBlank()) Text("Обычно здесь: ${cam.expected}", style = MaterialTheme.typography.bodyMedium)
+            Text("Прямой эфир", style = MaterialTheme.typography.labelMedium, color = Color(0xFFD32F2F))
             Text(status, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            if (animals.isNotEmpty()) AnimalChips(animals)
-            if (others.isNotEmpty()) Text("Ещё на кадре: " + others.joinToString { "${it.first} ${pct(it.second)}" },
-                style = MaterialTheme.typography.bodySmall)
+            if (summary.isNotBlank()) Text(summary, style = MaterialTheme.typography.bodyMedium)
+            matches.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MATCH_COLOR) }
 
             if (cam.type == SourceType.YOUTUBE || cam.type == SourceType.YOUTUBE_SEARCH) {
-                Text("Для YouTube распознаётся кадр эфира, который YouTube обновляет раз в несколько минут.",
+                Text("Видео идёт в реальном времени. Для поиска питомца берётся кадр эфира, который YouTube обновляет раз в несколько минут.",
                     style = MaterialTheme.typography.bodySmall)
                 lastFrame?.let {
                     Image(it.asImageBitmap(), "Кадр для анализа", Modifier.fillMaxWidth().height(160.dp), contentScale = ContentScale.Fit)
