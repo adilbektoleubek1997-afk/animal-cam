@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Collections
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Videocam
@@ -46,6 +47,7 @@ import com.animalcam.finder.ui.AddCameraDialog
 import com.animalcam.finder.ui.CamerasScreen
 import com.animalcam.finder.ui.FindingsScreen
 import com.animalcam.finder.ui.MainViewModel
+import com.animalcam.finder.ui.MapScreen
 import com.animalcam.finder.ui.ScanScreen
 import com.animalcam.finder.ui.ViewerScreen
 
@@ -115,7 +117,7 @@ private fun App(
         topBar = {
             TopAppBar(
                 title = { Text(viewing?.name ?: when (route) {
-                    "scan" -> "Поиск животных"; "findings" -> "Находки"; else -> "ЗвероКам"
+                    "scan" -> "Поиск животных"; "findings" -> "Находки"; "map" -> "Карта камер"; else -> "ЗвероКам"
                 }, maxLines = 1) },
                 navigationIcon = {
                     if (viewing != null) IconButton(onClick = { nav.popBackStack() }) {
@@ -134,6 +136,7 @@ private fun App(
                 listOf(
                     Triple("cameras", "Камеры", Icons.Filled.Videocam),
                     Triple("scan", "Поиск", Icons.Filled.Pets),
+                    Triple("map", "Карта", Icons.Filled.Map),
                     Triple("findings", "Находки", Icons.Filled.Collections),
                 ).forEach { (r, label, icon) ->
                     NavigationBarItem(selected = route == r, onClick = {
@@ -151,6 +154,7 @@ private fun App(
         NavHost(nav, startDestination = "cameras") {
             composable("cameras") { CamerasScreen(vm, pad) { nav.navigate("view/${it.id}") } }
             composable("scan") { ScanScreen(vm, pad) { nav.navigate("view/${it.id}") } }
+            composable("map") { MapScreen(vm, pad) { nav.navigate("view/${it.id}") } }
             composable("findings") { FindingsScreen(vm, pad) { id -> nav.navigate("view/$id") } }
             composable("view/{id}") { e ->
                 val cam = cams.find { it.id == e.arguments?.getString("id") }

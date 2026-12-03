@@ -12,6 +12,8 @@
 - **Находки** — история с кадром, временем и названием зверя.
 - **Просмотр** — видео + что распознано на кадре. Для HLS кадр анализируется каждые 3 с,
   для JPEG-камер каждые 5 с, для YouTube — по превью эфира (YouTube обновляет его раз в несколько минут).
+- **Карта** — камеры на Google Картах; зелёная метка значит, что там недавно видели животное.
+  Нажмите на подпись метки, чтобы открыть трансляцию.
 - **Свои камеры** — кнопка «+» или «Поделиться» ссылкой из приложения YouTube → ЗвероКам.
 
 ## Сборка APK
@@ -31,6 +33,16 @@ APK: `app/build/outputs/apk/release/app-release.apk` (подписан отла�
 ### Вариант 3. GitHub Actions
 Загрузите папку в репозиторий GitHub — workflow `.github/workflows/build.yml` соберёт APK,
 он появится во вкладке Actions → последний запуск → Artifacts.
+
+## Ключ Google Maps
+Встроенной карте нужен ключ API (бесплатный в пределах лимита Google):
+1. [console.cloud.google.com](https://console.cloud.google.com) → создать проект → APIs & Services → Library → **Maps SDK for Android** → Enable.
+2. APIs & Services → Credentials → Create credentials → API key. Желательно ограничить ключ: Application restrictions → Android apps, пакет `com.animalcam.finder`.
+3. В репозитории GitHub: Settings → Secrets and variables → Actions → New repository secret, имя `MAPS_API_KEY`, значение — ключ.
+4. Запустить сборку заново (Actions → Build APK → Run workflow).
+
+Для локальной сборки ключ кладётся в `local.properties`: `MAPS_API_KEY=ваш_ключ`.
+Без ключа экран «Карта» показывает список камер с кнопкой «Карта», которая открывает место в приложении Google Карты.
 
 ## Установка на телефон
 Скопируйте APK на телефон, откройте его и разрешите «Установку из неизвестных источников» для файлового менеджера/браузера.

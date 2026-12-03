@@ -22,10 +22,14 @@ data class Camera(
     val region: String = "",
     val expected: String = "",
     val monitor: Boolean = true,
+    /** Примерное место камеры (для карты). null — неизвестно. */
+    val lat: Double? = null,
+    val lng: Double? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("type", type.name).put("url", url)
         .put("region", region).put("expected", expected).put("monitor", monitor)
+        .apply { if (lat != null && lng != null) put("lat", lat).put("lng", lng) }
 
     companion object {
         fun fromJson(o: JSONObject) = Camera(
@@ -36,6 +40,8 @@ data class Camera(
             region = o.optString("region"),
             expected = o.optString("expected"),
             monitor = o.optBoolean("monitor", true),
+            lat = if (o.has("lat")) o.getDouble("lat") else null,
+            lng = if (o.has("lng")) o.getDouble("lng") else null,
         )
     }
 }

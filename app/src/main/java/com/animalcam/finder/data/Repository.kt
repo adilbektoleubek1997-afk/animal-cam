@@ -22,6 +22,11 @@ class Repository private constructor(private val ctx: Context) {
     private fun loadCameras(): List<Camera> = runCatching {
         val arr = JSONArray(camFile.readText())
         (0 until arr.length()).map { Camera.fromJson(arr.getJSONObject(it)) }
+            // Камеры, сохранённые до появления карты, получают координаты из каталога.
+            .map { c ->
+                if (c.lat != null) c
+                else DefaultCameras.list.find { it.name == c.name }?.let { d -> c.copy(lat = d.lat, lng = d.lng) } ?: c
+            }
     }.getOrElse { DefaultCameras.list.also { save(it) } }
 
     private fun loadFindings(): List<Finding> = runCatching {

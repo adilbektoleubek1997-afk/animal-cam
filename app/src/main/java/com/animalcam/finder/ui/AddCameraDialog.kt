@@ -50,6 +50,9 @@ fun AddCameraDialog(initial: Camera?, prefillUrl: String?, onDismiss: () -> Unit
     var type by remember { mutableStateOf(initial?.type ?: guessType(prefillUrl ?: "")) }
     var expected by remember { mutableStateOf(initial?.expected ?: "") }
     var typeTouched by remember { mutableStateOf(initial != null) }
+    var coords by remember {
+        mutableStateOf(if (initial?.lat != null) "${initial.lat}, ${initial.lng}" else "")
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -75,6 +78,13 @@ fun AddCameraDialog(initial: Camera?, prefillUrl: String?, onDismiss: () -> Unit
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(expected, { expected = it }, label = { Text("Кого ожидаем увидеть") }, singleLine = true)
                 Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    coords, { coords = it }, singleLine = true,
+                    label = { Text("Координаты для карты") },
+                    placeholder = { Text("58.55, -155.78") },
+                    supportingText = { Text("Можно скопировать из Google Карт: долгое нажатие на место") },
+                )
+                Spacer(Modifier.height(8.dp))
                 Text(
                     "Добавляйте только трансляции, которые владельцы сами открыли для всех: " +
                         "природные и зоопарковые камеры на YouTube, сайты парков и заповедников.",
@@ -85,12 +95,21 @@ fun AddCameraDialog(initial: Camera?, prefillUrl: String?, onDismiss: () -> Unit
         confirmButton = {
             TextButton(enabled = url.isNotBlank(), onClick = {
                 val n = name.ifBlank { url.take(40) }
+                val (la, lo) = parseCoords(coords)
                 onSave(
-                    initial?.copy(name = n, url = url.trim(), type = type, expected = expected)
-                        ?: Camera(name = n, url = url.trim(), type = type, expected = expected)
+                    initial?.copy(name = n, url = url.trim(), type = type, expected = expected, lat = la, lng = lo)
+                        ?: Camera(name = n, url = url.trim(), type = type, expected = expected, lat = la, lng = lo)
                 )
             }) { Text("Сохранить") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
     )
+}
+
+/** "58.55, -155.78" -> (58.55, -155.78); всё остальное -> (null, null). */
+fun parseCoords(s: String): Pair<Double?, Double?> {
+    val parts = s.split(',', ';', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+    val a = parts.getOrNull(0)?.toDoubleOrNull()
+    val b = parts.getOrNull(1)?.toDoubleOrNull()
+    return if (a != null && b != null && a in -90.0..90.0 && b in -180.0..180.0) a to b else null to null
 }

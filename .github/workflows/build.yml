@@ -18,6 +18,8 @@ jobs:
       - name: Accept SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - name: Build
+        env:
+          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk ZveroKam.apk
